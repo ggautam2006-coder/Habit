@@ -1,84 +1,569 @@
-<!DOCTYPE html>
-<html lang="en"><head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b1633">
-<link rel="manifest" href="manifest.json">
-<title>Gaurav's Habits</title>
-<style>
-*{box-sizing:border-box;margin:0}
-body{font-family:system-ui,sans-serif;background:#0b1633;color:#fff;min-height:100vh}
-.photo{background:url(photo.jpg) 47% 28%/260% no-repeat;border-radius:50%;border:3px solid #ff9a3c}
-#splash{position:fixed;inset:0;background:radial-gradient(circle,#1b2d63,#0b1633);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9;transition:opacity .8s}
-#splash .photo{width:180px;height:180px;animation:zoom 1.6s ease-out both;box-shadow:0 0 50px #ff9a3c88}
-#splash h1{margin-top:24px;font-size:28px;opacity:0;animation:fade 1s 1.2s forwards}
-@keyframes zoom{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
-@keyframes fade{to{opacity:1}}
-header{display:flex;align-items:center;gap:14px;padding:20px}
-header .photo{width:64px;height:64px}
-header h2{font-size:22px}
-header small{color:#aab6e0}
-#bar{height:8px;margin:0 20px 10px;background:#22305f;border-radius:8px;overflow:hidden}
-#fill{height:100%;width:0;background:#ff9a3c;transition:width .4s}
-#list{display:grid;grid-template-columns:1fr;gap:12px;padding:10px 20px 90px}
-@media(min-width:700px){#list{grid-template-columns:1fr 1fr}}
-.card{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:#16224a;border-left:8px solid var(--c);cursor:pointer}
-.ico{font-size:28px;width:52px;height:52px;border-radius:14px;background:var(--c);display:flex;align-items:center;justify-content:center}
-.name{flex:1;font-size:18px}
-.name small{display:block;color:#aab6e0;font-size:13px}
-.tick{width:34px;height:34px;border-radius:50%;border:3px solid var(--c);display:flex;align-items:center;justify-content:center;font-size:20px}
-.done .tick{background:var(--c)}
-.done .name{opacity:.6;text-decoration:line-through}
-input[type=number]{width:110px;padding:10px;border-radius:10px;border:0;font-size:18px}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#101b3d}
-nav button{flex:1;padding:16px;background:none;border:0;color:#fff;font-size:16px}
-nav .on{color:#ff9a3c;font-weight:bold}
-.row{display:flex;justify-content:space-between;padding:14px;background:#16224a;border-radius:14px}
-</style></head><body>
-<div id="splash"><div class="photo"></div><h1>Welcome, Gaurav</h1></div>
-<header><div class="photo"></div><div><h2>Hi Gaurav</h2><small id="date"></small></div></header>
-<div id="bar"><div id="fill"></div></div>
-<div id="list"></div>
-<nav><button id="b1" class="on">Today</button><button id="b2">History</button></nav>
-<script>
-const H=[
-{id:'gym',n:'Gym',i:'🏋️',c:'#e5484d'},
-{id:'rope',n:'Jump rope',i:'🪢',c:'#f5a524'},
-{id:'study',n:'Study',i:'📚',c:'#3b82f6'},
-{id:'work',n:'Work',i:'💼',c:'#8b5cf6'},
-{id:'bath',n:'Bath',i:'🛁',c:'#06b6d4'},
-{id:'brush',n:'Brushing',i:'🪥',c:'#14b8a6'},
-{id:'cook',n:'Cooked at home',i:'🍳',c:'#f97316'},
-{id:'noout',n:'No eating outside',i:'🚫',c:'#ec4899'}];
-const M={id:'money',n:'Money spent today',i:'💰',c:'#22c55e'};
-const key=d=>d.toISOString().slice(0,10);
-const today=key(new Date());
-let db=JSON.parse(localStorage.getItem('habits')||'{}');
-const save=()=>localStorage.setItem('habits',JSON.stringify(db));
-const day=k=>db[k]=db[k]||{};
-document.getElementById('date').textContent=new Date().toDateString();
-function streak(id){let n=0,d=new Date();while(db[key(d)]&&db[key(d)][id]){n++;d.setDate(d.getDate()-1)}return n}
-function today_view(){
- const t=day(today),L=document.getElementById('list');L.innerHTML='';
- H.forEach(h=>{const s=streak(h.id);
-  const e=document.createElement('div');e.className='card'+(t[h.id]?' done':'');e.style.setProperty('--c',h.c);
-  e.innerHTML=`<div class="ico">${h.i}</div><div class="name">${h.n}<small>${s?'🔥 '+s+' day streak':'Start today'}</small></div><div class="tick">${t[h.id]?'✓':''}</div>`;
-  e.onclick=()=>{t[h.id]=!t[h.id];save();today_view()};L.appendChild(e)});
- const m=document.createElement('div');m.className='card';m.style.setProperty('--c',M.c);
- m.innerHTML=`<div class="ico">${M.i}</div><div class="name">${M.n}</div><input type="number" inputmode="decimal" placeholder="₹" value="${t.money||''}">`;
- m.querySelector('input').oninput=e=>{t.money=e.target.value;save()};L.appendChild(m);
- const c=H.filter(h=>t[h.id]).length;document.getElementById('fill').style.width=(c/H.length*100)+'%';
-}
-function history_view(){
- const L=document.getElementById('list');L.innerHTML='';
- Object.keys(db).sort().reverse().forEach(k=>{
-  const c=H.filter(h=>db[k][h.id]).length;
-  const r=document.createElement('div');r.className='row';
-  r.innerHTML=`<span>${k}</span><span>${c}/${H.length} done</span><span>₹${db[k].money||0}</span>`;L.appendChild(r)});
-}
-b1.onclick=()=>{b1.className='on';b2.className='';today_view()};
-b2.onclick=()=>{b2.className='on';b1.className='';history_view()};
-today_view();
-setTimeout(()=>{splash.style.opacity=0;setTimeout(()=>splash.remove(),800)},3200);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
-</script></body></html>
+&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8" /&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1" /&gt;
+  &lt;meta name="theme-color" content="#0b1633" /&gt;
+  &lt;title&gt;Gaurav's Habits&lt;/title&gt;
+  &lt;!-- Chart.js for Daily &amp; Monthly Progress Charts --&gt;
+  &lt;script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer&gt;&lt;/script&gt;
+  &lt;style&gt;
+    :root {
+      --bg: #0b1633;
+      --surface: #16224a;
+      --nav-bg: #101b3d;
+      --accent: #ff9a3c;
+      --text: #ffffff;
+      --muted: #aab6e0;
+    }
+
+    * { box-sizing: border-box; margin: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* Avatar (supports optional photo.jpg with clean fallback) */
+    .avatar {
+      border-radius: 50%;
+      border: 3px solid var(--accent);
+      background: #1b2d63 url("photo.jpg") 47% 28% / 260% no-repeat;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    /* Splash screen */
+    #splash {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle, #1b2d63, var(--bg));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      transition: opacity 0.6s ease;
+    }
+    #splash.hide { opacity: 0; pointer-events: none; }
+    #splash .avatar {
+      width: 150px;
+      height: 150px;
+      box-shadow: 0 0 40px #ff9a3c66;
+      animation: pop 0.9s ease-out both;
+    }
+    #splash h1 {
+      margin-top: 20px;
+      font-size: 26px;
+      animation: fade 0.8s 0.4s both;
+    }
+    @keyframes pop { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+    /* Header &amp; Progress Bar */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 20px;
+    }
+    header .avatar { width: 58px; height: 58px; }
+    header h2 { font-size: 22px; }
+    header small { color: var(--muted); }
+
+    .progress-track {
+      height: 8px;
+      margin: 0 20px 14px;
+      background: #22305f;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    #progressFill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.3s ease;
+    }
+
+    /* Main Content Grid */
+    main {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      padding: 6px 20px 92px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    @media (min-width: 700px) {
+      main.today-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* Habit &amp; Money Cards */
+    .card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px;
+      border-radius: 18px;
+      background: var(--surface);
+      border-left: 8px solid var(--c);
+      cursor: pointer;
+      user-select: none;
+    }
+    .icon {
+      font-size: 26px;
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      background: var(--c);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .info { flex: 1; font-size: 18px; }
+    .info small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+    .check {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid var(--c);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    .card.done .check { background: var(--c); }
+    .card.done .info span { opacity: 0.6; text-decoration: line-through; }
+
+    input[type="number"] {
+      width: 110px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 0;
+      font-size: 18px;
+      background: #0b1633;
+      color: #fff;
+      text-align: right;
+    }
+
+    /* History Charts &amp; Rows */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-bottom: 6px;
+    }
+    @media (min-width: 700px) {
+      .charts-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .chart-card {
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 16px;
+      border-top: 4px solid var(--accent);
+    }
+    .chart-card h3 {
+      font-size: 15px;
+      margin-bottom: 12px;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .chart-card h3 span {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: normal;
+    }
+    .chart-box {
+      position: relative;
+      height: 200px;
+      width: 100%;
+    }
+
+    .history-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      background: var(--surface);
+      border-radius: 14px;
+      font-size: 15px;
+    }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 40px 20px;
+    }
+
+    /* Bottom Navigation */
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      background: var(--nav-bg);
+      border-top: 1px solid #22305f;
+    }
+    nav button {
+      flex: 1;
+      padding: 16px;
+      background: none;
+      border: 0;
+      color: var(--muted);
+      font-size: 16px;
+      cursor: pointer;
+    }
+    nav button.active {
+      color: var(--accent);
+      font-weight: bold;
+    }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div id="splash"&gt;
+    &lt;div class="avatar"&gt;&lt;/div&gt;
+    &lt;h1&gt;Welcome, Gaurav&lt;/h1&gt;
+  &lt;/div&gt;
+
+  &lt;header&gt;
+    &lt;div class="avatar"&gt;&lt;/div&gt;
+    &lt;div&gt;
+      &lt;h2&gt;Hi Gaurav&lt;/h2&gt;
+      &lt;small id="todayLabel"&gt;&lt;/small&gt;
+    &lt;/div&gt;
+  &lt;/header&gt;
+
+  &lt;div class="progress-track"&gt;
+    &lt;div id="progressFill"&gt;&lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;main id="app" class="today-grid"&gt;&lt;/main&gt;
+
+  &lt;nav&gt;
+    &lt;button id="tabToday" class="active"&gt;Today&lt;/button&gt;
+    &lt;button id="tabHistory"&gt;History&lt;/button&gt;
+  &lt;/nav&gt;
+
+  &lt;script&gt;
+    // 1. HABITS CONFIG — Edit, add, or remove items here
+    const HABITS = [
+      { id: "gym",   name: "Gym",               icon: "🏋️", color: "#e5484d" },
+      { id: "rope",  name: "Jump rope",         icon: "🪢", color: "#f5a524" },
+      { id: "study", name: "Study",             icon: "📚", color: "#3b82f6" },
+      { id: "work",  name: "Work",              icon: "💼", color: "#8b5cf6" },
+      { id: "bath",  name: "Bath",              icon: "🛁", color: "#06b6d4" },
+      { id: "brush", name: "Brushing",          icon: "🪥", color: "#14b8a6" },
+      { id: "cook",  name: "Cooked at home",    icon: "🍳", color: "#f97316" },
+      { id: "noout", name: "No eating outside", icon: "🚫", color: "#ec4899" }
+    ];
+
+    const STORAGE_KEY = "habits";
+    const CURRENCY = "₹";
+
+    // 2. DATE &amp; STORAGE HELPERS (Local timezone safe)
+    function dateKey(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function loadDB() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    function saveDB(db) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    }
+
+    const db = loadDB();
+    const todayKey = dateKey();
+    db[todayKey] = db[todayKey] || {};
+
+    // 3. STREAK CALCULATION
+    function getStreak(habitId) {
+      let streak = 0;
+      const cursor = new Date();
+      if (!db[dateKey(cursor)]?.[habitId]) {
+        cursor.setDate(cursor.getDate() - 1);
+      }
+      while (db[dateKey(cursor)]?.[habitId]) {
+        streak++;
+        cursor.setDate(cursor.getDate() - 1);
+      }
+      return streak;
+    }
+
+    // 4. CHART RENDERING HELPERS (Daily 14-day + Monthly 6-month progress)
+    let dailyChartInstance = null;
+    let monthlyChartInstance = null;
+
+    function buildDailySeries(daysCount = 14) {
+      const labels = [];
+      const counts = [];
+      const now = new Date();
+      for (let i = daysCount - 1; i &gt;= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        const key = dateKey(d);
+        const entry = db[key] || {};
+        const completed = HABITS.filter(h =&gt; entry[h.id]).length;
+        labels.push(d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }));
+        counts.push(completed);
+      }
+      return { labels, counts };
+    }
+
+    function buildMonthlySeries(monthsCount = 6) {
+      const labels = [];
+      const percentages = [];
+      const now = new Date();
+      for (let i = monthsCount - 1; i &gt;= 0; i--) {
+        const mDate = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const y = mDate.getFullYear();
+        const m = mDate.getMonth();
+        const prefix = `${y}-${String(m + 1).padStart(2, "0")}-`;
+        const daysInMonth = (i === 0) ? now.getDate() : new Date(y, m + 1, 0).getDate();
+
+        let totalDone = 0;
+        Object.keys(db).forEach(k =&gt; {
+          if (k.startsWith(prefix)) {
+            const entry = db[k] || {};
+            totalDone += HABITS.filter(h =&gt; entry[h.id]).length;
+          }
+        });
+
+        const maxPossible = Math.max(1, daysInMonth * HABITS.length);
+        const pct = Math.round((totalDone / maxPossible) * 100);
+        labels.push(mDate.toLocaleDateString("en-IN", { month: "short", year: "2-digit" }));
+        percentages.push(pct);
+      }
+      return { labels, percentages };
+    }
+
+    function renderProgressCharts() {
+      if (typeof Chart === "undefined") return;
+      const dailyCanvas = document.getElementById("dailyProgressChart");
+      const monthlyCanvas = document.getElementById("monthlyProgressChart");
+      if (!dailyCanvas || !monthlyCanvas) return;
+
+      if (dailyChartInstance) dailyChartInstance.destroy();
+      if (monthlyChartInstance) monthlyChartInstance.destroy();
+
+      const daily = buildDailySeries(14);
+      const monthly = buildMonthlySeries(6);
+
+      const commonScales = {
+        x: {
+          ticks: { color: "#aab6e0", font: { size: 11 } },
+          grid: { color: "rgba(170, 182, 224, 0.08)" }
+        },
+        y: {
+          beginAtZero: true,
+          ticks: { color: "#aab6e0", font: { size: 11 } },
+          grid: { color: "rgba(170, 182, 224, 0.12)" }
+        }
+      };
+
+      dailyChartInstance = new Chart(dailyCanvas, {
+        type: "bar",
+        data: {
+          labels: daily.labels,
+          datasets: [{
+            label: "Habits Completed",
+            data: daily.counts,
+            backgroundColor: "rgba(255, 154, 60, 0.85)",
+            borderColor: "#ff9a3c",
+            borderWidth: 1,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            ...commonScales,
+            y: {
+              ...commonScales.y,
+              max: HABITS.length,
+              ticks: { ...commonScales.y.ticks, stepSize: 2 }
+            }
+          }
+        }
+      });
+
+      monthlyChartInstance = new Chart(monthlyCanvas, {
+        type: "line",
+        data: {
+          labels: monthly.labels,
+          datasets: [{
+            label: "Completion %",
+            data: monthly.percentages,
+            borderColor: "#38bdf8",
+            backgroundColor: "rgba(56, 189, 248, 0.18)",
+            fill: true,
+            tension: 0.35,
+            pointBackgroundColor: "#38bdf8",
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            ...commonScales,
+            y: {
+              ...commonScales.y,
+              max: 100,
+              ticks: {
+                ...commonScales.y.ticks,
+                stepSize: 25,
+                callback: val =&gt; val + "%"
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // 5. RENDER VIEWS
+    const appEl = document.getElementById("app");
+    const progressEl = document.getElementById("progressFill");
+    const tabToday = document.getElementById("tabToday");
+    const tabHistory = document.getElementById("tabHistory");
+
+    function updateProgress() {
+      const todayData = db[todayKey];
+      const completed = HABITS.filter(h =&gt; todayData[h.id]).length;
+      progressEl.style.width = `${(completed / HABITS.length) * 100}%`;
+    }
+
+    function renderToday() {
+      tabToday.classList.add("active");
+      tabHistory.classList.remove("active");
+      appEl.className = "today-grid";
+      appEl.innerHTML = "";
+
+      const todayData = db[todayKey];
+
+      // Render habit cards
+      HABITS.forEach(habit =&gt; {
+        const done = Boolean(todayData[habit.id]);
+        const streak = getStreak(habit.id);
+
+        const card = document.createElement("div");
+        card.className = `card${done ? " done" : ""}`;
+        card.style.setProperty("--c", habit.color);
+        card.innerHTML = `
+          &lt;div class="icon"&gt;${habit.icon}&lt;/div&gt;
+          &lt;div class="info"&gt;
+            &lt;span&gt;${habit.name}&lt;/span&gt;
+            &lt;small&gt;${streak ? `🔥 ${streak} day streak` : "Start today"}&lt;/small&gt;
+          &lt;/div&gt;
+          &lt;div class="check"&gt;${done ? "✓" : ""}&lt;/div&gt;
+        `;
+        card.onclick = () =&gt; {
+          todayData[habit.id] = !todayData[habit.id];
+          saveDB(db);
+          renderToday();
+        };
+        appEl.appendChild(card);
+      });
+
+      // Render daily money spent card
+      const moneyCard = document.createElement("div");
+      moneyCard.className = "card";
+      moneyCard.style.setProperty("--c", "#22c55e");
+      moneyCard.innerHTML = `
+        &lt;div class="icon"&gt;💰&lt;/div&gt;
+        &lt;div class="info"&gt;&lt;span&gt;Money spent today&lt;/span&gt;&lt;/div&gt;
+        &lt;input type="number" inputmode="decimal" min="0" placeholder="${CURRENCY}" value="${todayData.money ?? ""}" /&gt;
+      `;
+      const input = moneyCard.querySelector("input");
+      input.onclick = e =&gt; e.stopPropagation();
+      input.oninput = e =&gt; {
+        todayData.money = e.target.value;
+        saveDB(db);
+      };
+      appEl.appendChild(moneyCard);
+
+      updateProgress();
+    }
+
+    function renderHistory() {
+      tabHistory.classList.add("active");
+      tabToday.classList.remove("active");
+      appEl.className = "";
+      appEl.innerHTML = "";
+
+      // Charts container in History view
+      const chartsSection = document.createElement("section");
+      chartsSection.className = "charts-grid";
+      chartsSection.innerHTML = `
+        &lt;div class="chart-card"&gt;
+          &lt;h3&gt;Daily Progress &lt;span&gt;Last 14 days&lt;/span&gt;&lt;/h3&gt;
+          &lt;div class="chart-box"&gt;&lt;canvas id="dailyProgressChart"&gt;&lt;/canvas&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class="chart-card"&gt;
+          &lt;h3&gt;Monthly Completion &lt;span&gt;Last 6 months&lt;/span&gt;&lt;/h3&gt;
+          &lt;div class="chart-box"&gt;&lt;canvas id="monthlyProgressChart"&gt;&lt;/canvas&gt;&lt;/div&gt;
+        &lt;/div&gt;
+      `;
+      appEl.appendChild(chartsSection);
+      renderProgressCharts();
+
+      const dates = Object.keys(db).sort().reverse();
+      if (!dates.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "No history logged yet.";
+        appEl.appendChild(empty);
+        return;
+      }
+
+      dates.forEach(date =&gt; {
+        const entry = db[date] || {};
+        const completed = HABITS.filter(h =&gt; entry[h.id]).length;
+        const spent = Number(entry.money) || 0;
+
+        const row = document.createElement("div");
+        row.className = "history-row";
+        row.innerHTML = `
+          &lt;strong&gt;${date}&lt;/strong&gt;
+          &lt;span&gt;${completed}/${HABITS.length} habits&lt;/span&gt;
+          &lt;span&gt;${CURRENCY}${spent}&lt;/span&gt;
+        `;
+        appEl.appendChild(row);
+      });
+    }
+
+    // 6. INIT
+    document.getElementById("todayLabel").textContent = new Date().toDateString();
+    tabToday.onclick = renderToday;
+    tabHistory.onclick = renderHistory;
+    renderToday();
+
+    setTimeout(() =&gt; {
+      const splash = document.getElementById("splash");
+      splash.classList.add("hide");
+      setTimeout(() =&gt; splash.remove(), 600);
+    }, 1800);
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+
