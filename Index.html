@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1633">
+<link rel="manifest" href="manifest.json">
+<title>Gaurav's Habits</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,sans-serif;background:#0b1633;color:#fff;min-height:100vh}
+.photo{background:url(photo.jpg) 47% 28%/260% no-repeat;border-radius:50%;border:3px solid #ff9a3c}
+#splash{position:fixed;inset:0;background:radial-gradient(circle,#1b2d63,#0b1633);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9;transition:opacity .8s}
+#splash .photo{width:180px;height:180px;animation:zoom 1.6s ease-out both;box-shadow:0 0 50px #ff9a3c88}
+#splash h1{margin-top:24px;font-size:28px;opacity:0;animation:fade 1s 1.2s forwards}
+@keyframes zoom{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes fade{to{opacity:1}}
+header{display:flex;align-items:center;gap:14px;padding:20px}
+header .photo{width:64px;height:64px}
+header h2{font-size:22px}
+header small{color:#aab6e0}
+#bar{height:8px;margin:0 20px 10px;background:#22305f;border-radius:8px;overflow:hidden}
+#fill{height:100%;width:0;background:#ff9a3c;transition:width .4s}
+#list{display:grid;grid-template-columns:1fr;gap:12px;padding:10px 20px 90px}
+@media(min-width:700px){#list{grid-template-columns:1fr 1fr}}
+.card{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:#16224a;border-left:8px solid var(--c);cursor:pointer}
+.ico{font-size:28px;width:52px;height:52px;border-radius:14px;background:var(--c);display:flex;align-items:center;justify-content:center}
+.name{flex:1;font-size:18px}
+.name small{display:block;color:#aab6e0;font-size:13px}
+.tick{width:34px;height:34px;border-radius:50%;border:3px solid var(--c);display:flex;align-items:center;justify-content:center;font-size:20px}
+.done .tick{background:var(--c)}
+.done .name{opacity:.6;text-decoration:line-through}
+input[type=number]{width:110px;padding:10px;border-radius:10px;border:0;font-size:18px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#101b3d}
+nav button{flex:1;padding:16px;background:none;border:0;color:#fff;font-size:16px}
+nav .on{color:#ff9a3c;font-weight:bold}
+.row{display:flex;justify-content:space-between;padding:14px;background:#16224a;border-radius:14px}
+</style></head><body>
+<div id="splash"><div class="photo"></div><h1>Welcome, Gaurav</h1></div>
+<header><div class="photo"></div><div><h2>Hi Gaurav</h2><small id="date"></small></div></header>
+<div id="bar"><div id="fill"></div></div>
+<div id="list"></div>
+<nav><button id="b1" class="on">Today</button><button id="b2">History</button></nav>
+<script>
+const H=[
+{id:'gym',n:'Gym',i:'🏋️',c:'#e5484d'},
+{id:'rope',n:'Jump rope',i:'🪢',c:'#f5a524'},
+{id:'study',n:'Study',i:'📚',c:'#3b82f6'},
+{id:'work',n:'Work',i:'💼',c:'#8b5cf6'},
+{id:'bath',n:'Bath',i:'🛁',c:'#06b6d4'},
+{id:'brush',n:'Brushing',i:'🪥',c:'#14b8a6'},
+{id:'cook',n:'Cooked at home',i:'🍳',c:'#f97316'},
+{id:'noout',n:'No eating outside',i:'🚫',c:'#ec4899'}];
+const M={id:'money',n:'Money spent today',i:'💰',c:'#22c55e'};
+const key=d=>d.toISOString().slice(0,10);
+const today=key(new Date());
+let db=JSON.parse(localStorage.getItem('habits')||'{}');
+const save=()=>localStorage.setItem('habits',JSON.stringify(db));
+const day=k=>db[k]=db[k]||{};
+document.getElementById('date').textContent=new Date().toDateString();
+function streak(id){let n=0,d=new Date();while(db[key(d)]&&db[key(d)][id]){n++;d.setDate(d.getDate()-1)}return n}
+function today_view(){
+ const t=day(today),L=document.getElementById('list');L.innerHTML='';
+ H.forEach(h=>{const s=streak(h.id);
+  const e=document.createElement('div');e.className='card'+(t[h.id]?' done':'');e.style.setProperty('--c',h.c);
+  e.innerHTML=`<div class="ico">${h.i}</div><div class="name">${h.n}<small>${s?'🔥 '+s+' day streak':'Start today'}</small></div><div class="tick">${t[h.id]?'✓':''}</div>`;
+  e.onclick=()=>{t[h.id]=!t[h.id];save();today_view()};L.appendChild(e)});
+ const m=document.createElement('div');m.className='card';m.style.setProperty('--c',M.c);
+ m.innerHTML=`<div class="ico">${M.i}</div><div class="name">${M.n}</div><input type="number" inputmode="decimal" placeholder="₹" value="${t.money||''}">`;
+ m.querySelector('input').oninput=e=>{t.money=e.target.value;save()};L.appendChild(m);
+ const c=H.filter(h=>t[h.id]).length;document.getElementById('fill').style.width=(c/H.length*100)+'%';
+}
+function history_view(){
+ const L=document.getElementById('list');L.innerHTML='';
+ Object.keys(db).sort().reverse().forEach(k=>{
+  const c=H.filter(h=>db[k][h.id]).length;
+  const r=document.createElement('div');r.className='row';
+  r.innerHTML=`<span>${k}</span><span>${c}/${H.length} done</span><span>₹${db[k].money||0}</span>`;L.appendChild(r)});
+}
+b1.onclick=()=>{b1.className='on';b2.className='';today_view()};
+b2.onclick=()=>{b2.className='on';b1.className='';history_view()};
+today_view();
+setTimeout(()=>{splash.style.opacity=0;setTimeout(()=>splash.remove(),800)},3200);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
