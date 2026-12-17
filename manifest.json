@@ -1,0 +1,12 @@
+{
+ "name": "Gaurav's Habits",
+ "short_name": "Habits",
+ "start_url": "index.html",
+ "display": "standalone",
+ "background_color": "#0b1633",
+ "theme_color": "#0b1633",
+ "icons": [
+  {"src": "photo.jpg", "sizes": "192x192", "type": "image/jpeg"},
+  {"src": "photo.jpg", "sizes": "512x512", "type": "image/jpeg"}
+ ]
+}
